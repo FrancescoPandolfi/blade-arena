@@ -3,7 +3,7 @@
 A 2D retro arcade fighting game built with **vanilla JavaScript**, **HTML5 Canvas**, **CSS**, and **Web Audio API** — zero external runtime dependencies.
 
 - **Play Live Demo:** [https://fighting-game-one.vercel.app/](https://fighting-game-one.vercel.app/)
-- **Repository:** [https://github.com/FrancescoPandolfi/fighting-game](https://github.com/FrancescoPandolfi/fighting-game)
+- **Repository:** [https://github.com/FrancescoPandolfi/blade-arena](https://github.com/FrancescoPandolfi/blade-arena)
 
 ---
 
@@ -52,8 +52,8 @@ A 2D retro arcade fighting game built with **vanilla JavaScript**, **HTML5 Canva
 No build step required. Clone the repository and open `index.html` directly or serve it with any static server:
 
 ```bash
-git clone https://github.com/FrancescoPandolfi/fighting-game.git
-cd fighting-game
+git clone https://github.com/FrancescoPandolfi/blade-arena.git
+cd blade-arena
 python3 -m http.server 8080
 ```
 
