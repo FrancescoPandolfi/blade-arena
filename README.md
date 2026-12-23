@@ -9,9 +9,7 @@ A 2D retro arcade fighting game built with **vanilla JavaScript**, **HTML5 Canva
 
 ## Gameplay Demo
 
-<video src="https://raw.githubusercontent.com/FrancescoPandolfi/fighting-game/main/media/gameplay-demo.mp4" controls autoplay loop muted playsinline width="100%"></video>
-
-> If your Markdown viewer does not render inline `<video>`, watch or download the demo directly: [media/gameplay-demo.mp4](https://github.com/FrancescoPandolfi/fighting-game/raw/main/media/gameplay-demo.mp4)
+![Blade Arena Gameplay](./media/gameplay-demo.gif)
 
 ---
 
