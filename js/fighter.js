@@ -158,7 +158,9 @@ class Fighter {
         this.currentMove = move;
         this.hasHitCurrentMove = false;
         this.canCancelCombo = false;
-        this.vx = this.facing * (move.lunge || 0);
+        if (this.isGrounded) {
+            this.vx = this.facing * (move.lunge || 0);
+        }
         this.setSprite(move.sprite, true);
 
         this.audio.playSample(this.config.audio.sword, moveKey === 'special' ? 1.15 : 0.9);
@@ -254,12 +256,17 @@ class Fighter {
         );
 
         // State machine updates
-        if (this.state === 'hitstun' || this.state === 'guardBreak') {
+        if (this.state === 'hitstun' || this.state === 'blockstun' || this.state === 'guardBreak') {
             this.stateTimer -= dt;
             this.vx *= Math.pow(0.02, dt);
             if (this.stateTimer <= 0) {
-                this.state = this.isGrounded ? 'idle' : 'fall';
-                this.setSprite(this.isGrounded ? 'idle' : 'fall');
+                if (this.state === 'blockstun' && wantsBlock) {
+                    this.state = 'block';
+                    this.setSprite('idle');
+                } else {
+                    this.state = this.isGrounded ? 'idle' : 'fall';
+                    this.setSprite(this.isGrounded ? 'idle' : 'fall');
+                }
             }
         } else if (this.state === 'dash') {
             this.dashTimer -= dt;
@@ -375,7 +382,7 @@ class Fighter {
             this.effects.spawnDust(this.cx, this.bottomY, 0, 5);
         }
 
-        const loop = this.state !== 'hitstun' && this.state !== 'death';
+        const loop = this.state !== 'hitstun' && this.state !== 'guardBreak' && this.state !== 'death';
         this._advanceAnimation(dt, loop);
     }
 
@@ -426,7 +433,7 @@ class Fighter {
         const pushDir = attacker.cx <= this.cx ? 1 : -1;
 
         // Check Parry (Just Guard)
-        const canDefend = this.isGrounded && (this.state === 'block' || this.parryTimer > 0) && this.state !== 'attack' && this.state !== 'hitstun' && this.state !== 'guardBreak';
+        const canDefend = this.isGrounded && (this.state === 'block' || this.state === 'blockstun' || this.parryTimer > 0) && this.state !== 'attack' && this.state !== 'hitstun' && this.state !== 'guardBreak';
         if (canDefend && this.parryTimer > 0) {
             this.parryTimer = 0;
             this.meter = Math.min(cfg.MAX_METER, this.meter + 18);
@@ -441,8 +448,8 @@ class Fighter {
             return { type: 'parry', hitstop: 0.11 };
         }
 
-        // Check Normal Block
-        if (canDefend && this.state === 'block') {
+        // Check Normal Block (including continuous blockstun against combos)
+        if (canDefend && (this.state === 'block' || this.state === 'blockstun')) {
             this.guardRegenDelay = cfg.GUARD_REGEN_DELAY;
             this.guard = Math.max(0, this.guard - move.guardDamage);
             this.meter = Math.min(cfg.MAX_METER, this.meter + 6);
@@ -466,7 +473,7 @@ class Fighter {
                 return { type: 'guardBreak', hitstop: 0.11 };
             }
 
-            this.state = 'hitstun';
+            this.state = 'blockstun';
             this.stateTimer = move.blockstun;
             this.vx = pushDir * move.knockback * 0.72;
             this.audio.play('block');
@@ -496,9 +503,10 @@ class Fighter {
             this.state = 'death';
             this.currentMoveKey = null;
             this.currentMove = null;
-            this.vx = pushDir * Math.max(260, move.knockback);
-            this.vy = -260;
-            this.isGrounded = false;
+            this.vx = pushDir * Math.max(220, move.knockback * 0.85);
+            if (!this.isGrounded) {
+                this.vy = -160;
+            }
             this.setSprite('death', true);
             this.audio.play('ko');
             this.effects.spawnHitSparks(hitX, hitY, '#ef4444', 32, 480);
@@ -598,7 +606,7 @@ class Fighter {
         }
 
         // Guard / Parry shield indicator
-        if (this.state === 'block' || this.parryTimer > 0) {
+        if (this.state === 'block' || this.state === 'blockstun' || this.parryTimer > 0) {
             const isParry = this.parryTimer > 0;
             const shieldX = this.cx + this.facing * 36;
             const shieldY = this.y + this.height * 0.48;
