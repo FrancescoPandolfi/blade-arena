@@ -9,37 +9,37 @@ class CPUController {
     setDifficulty(difficulty) {
         const presets = {
             easy: {
-                decisionInterval: 0.44,
-                blockChance: 0.16,
-                parryChance: 0.0,
-                attackChance: 0.30,
-                comboChance: 0.14,
-                specialChance: 0.16,
-                dashChance: 0.08,
-                jumpChance: 0.06,
-                breatherAfterAttack: 0.55
+                decisionInterval: 0.30,
+                blockChance: 0.22,
+                parryChance: 0.02,
+                attackChance: 0.38,
+                comboChance: 0.30,
+                specialChance: 0.22,
+                dashChance: 0.12,
+                jumpChance: 0.08,
+                breatherAfterAttack: 0.22
             },
             normal: {
-                decisionInterval: 0.28,
-                blockChance: 0.30,
-                parryChance: 0.03,
-                attackChance: 0.44,
-                comboChance: 0.28,
-                specialChance: 0.30,
-                dashChance: 0.16,
-                jumpChance: 0.09,
-                breatherAfterAttack: 0.34
+                decisionInterval: 0.19,
+                blockChance: 0.40,
+                parryChance: 0.06,
+                attackChance: 0.54,
+                comboChance: 0.48,
+                specialChance: 0.38,
+                dashChance: 0.22,
+                jumpChance: 0.11,
+                breatherAfterAttack: 0.12
             },
             hard: {
-                decisionInterval: 0.17,
-                blockChance: 0.50,
-                parryChance: 0.10,
-                attackChance: 0.60,
-                comboChance: 0.52,
-                specialChance: 0.48,
-                dashChance: 0.26,
-                jumpChance: 0.13,
-                breatherAfterAttack: 0.16
+                decisionInterval: 0.11,
+                blockChance: 0.62,
+                parryChance: 0.16,
+                attackChance: 0.72,
+                comboChance: 0.72,
+                specialChance: 0.60,
+                dashChance: 0.34,
+                jumpChance: 0.15,
+                breatherAfterAttack: 0.05
             }
         };
         this.difficulty = presets[difficulty] ? difficulty : 'normal';
@@ -47,7 +47,7 @@ class CPUController {
     }
 
     reset() {
-        this.decisionTimer = 0.25;
+        this.decisionTimer = 0.15;
         this.holdBlockTimer = 0;
         this.breatherTimer = 0;
         this.moveIntent = 0;
@@ -79,7 +79,7 @@ class CPUController {
         const cfg = window.FG.CONFIG;
 
         if (this.wasAttacking && self.state !== 'attack') {
-            this.breatherTimer = p.breatherAfterAttack * (0.7 + Math.random() * 0.6);
+            this.breatherTimer = p.breatherAfterAttack * (0.75 + Math.random() * 0.5);
             this.comboCheckedForMove = null;
         }
         this.wasAttacking = self.state === 'attack';
@@ -95,34 +95,30 @@ class CPUController {
         }
         this.wasBlocking = false;
 
-        // Roll combo follow-up ONCE per connected move instead of every frame
+        // Combo follow-up rolled once per connected move
         if (self.state === 'attack' && self.canCancelCombo) {
             if (this.comboCheckedForMove !== self.currentMoveKey) {
                 this.comboCheckedForMove = self.currentMoveKey;
                 if (self.currentMoveKey === 'light' && Math.random() < p.comboChance) {
                     input.attackPressed = true;
-                } else if (self.meter >= cfg.SPECIAL_COST && Math.random() < p.specialChance * 0.7) {
+                } else if (self.meter >= cfg.SPECIAL_COST && Math.random() < p.specialChance * 0.85) {
                     input.specialPressed = true;
                 }
             }
             return input;
         }
 
-        // Brief recovery/breathing pause after finishing an attack so player can counterplay
+        // Brief human-like beat after finishing an attack string
         if (this.breatherTimer > 0) {
             this.breatherTimer = Math.max(0, this.breatherTimer - dt);
-            if (dist < 140) {
-                input.left = toward > 0;
-                input.right = toward < 0;
-            }
             return input;
         }
 
         // Reactive defense when opponent attacks within strike range
-        if (opponent.isThreatening() && dist < 200 && self.isGrounded && self.canAct()) {
-            this.decisionTimer -= dt;
+        if (opponent.isThreatening() && dist < 210 && self.isGrounded && self.canAct()) {
+            this.decisionTimer -= dt * 1.15;
             if (this.decisionTimer <= 0) {
-                this.decisionTimer = p.decisionInterval * 1.1;
+                this.decisionTimer = p.decisionInterval;
                 if (Math.random() < p.parryChance) {
                     input.block = true;
                     input.blockPressed = true;
@@ -141,17 +137,18 @@ class CPUController {
 
         this.decisionTimer -= dt;
         if (this.decisionTimer <= 0) {
-            this.decisionTimer = p.decisionInterval * (0.8 + Math.random() * 0.55);
+            this.decisionTimer = p.decisionInterval * (0.75 + Math.random() * 0.5);
 
-            // Punish guard-broken opponent
-            if (opponent.state === 'guardBreak' && dist < 220) {
-                if (self.meter >= cfg.SPECIAL_COST && Math.random() < p.specialChance) {
+            // Punish guard-broken or whiffed opponent
+            if (opponent.state === 'guardBreak' && dist < 240) {
+                if (self.meter >= cfg.SPECIAL_COST) {
                     input.specialPressed = true;
                 } else {
                     input.attackPressed = true;
                 }
                 this.moveIntent = toward;
-            } else if (dist > 260) {
+            } else if (dist > 250) {
+                // Approach or dash in
                 this.moveIntent = toward;
                 if (Math.random() < p.dashChance && self.dashCooldown <= 0) {
                     input.dashPressed = true;
@@ -160,34 +157,34 @@ class CPUController {
                     input.jumpPressed = true;
                 }
             } else if (dist > 155) {
+                // Footsies range
                 const roll = Math.random();
-                if (self.meter >= cfg.SPECIAL_COST && roll < p.specialChance * 0.35) {
+                if (self.meter >= cfg.SPECIAL_COST && roll < p.specialChance * 0.45) {
                     input.specialPressed = true;
                     this.moveIntent = 0;
-                } else if (roll < p.attackChance * 0.55) {
+                } else if (roll < p.attackChance * 0.7) {
                     input.attackPressed = true;
                     this.moveIntent = toward;
-                } else if (roll < 0.72) {
+                } else if (roll < 0.78) {
                     this.moveIntent = toward;
-                } else if (roll < 0.88) {
-                    this.moveIntent = 0;
                 } else {
                     this.moveIntent = -toward;
                 }
             } else {
+                // Close range
                 const roll = Math.random();
-                if (self.meter >= cfg.SPECIAL_COST && roll < p.specialChance * 0.35) {
+                if (self.meter >= cfg.SPECIAL_COST && roll < p.specialChance * 0.5) {
                     input.specialPressed = true;
                 } else if (roll < p.attackChance) {
                     input.attackPressed = true;
-                } else if (roll < p.attackChance + 0.16 && self.dashCooldown <= 0) {
+                } else if (roll < p.attackChance + 0.14 && self.dashCooldown <= 0) {
                     this.moveIntent = -toward;
                     input.dashPressed = true;
-                } else if (roll < p.attackChance + 0.28) {
+                } else if (roll < p.attackChance + 0.24) {
                     input.block = true;
                     this.holdBlockTimer = 0.2;
                 } else {
-                    this.moveIntent = Math.random() < 0.6 ? -toward : 0;
+                    this.moveIntent = Math.random() < 0.5 ? -toward : 0;
                 }
             }
         }
