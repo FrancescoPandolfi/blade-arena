@@ -1,39 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blade Arena — Retro Arcade Fighting Game</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div style="position: relative; display: inline-block">
-    <div class="player1">Furious king</div>
-    <div class="player2">Kenji</div>
+<main class="arcade-shell">
+    <div id="stageWrapper" class="stage-wrapper crt-on">
+        <canvas id="gameCanvas" width="1024" height="576" aria-label="Blade Arena Fighting Game"></canvas>
+        <div class="crt-scanlines" aria-hidden="true"></div>
 
-    <!-- Game bar-->
-    <div class="game-bar">
-        <!-- Player health-->
-        <div class="player-health-container">
-            <div id="playerHealth" class="player-health"></div>
+        <!-- TOP HUD -->
+        <header class="hud">
+            <div class="hud-portrait-wrap p1-portrait-wrap">
+                <canvas id="p1HudPortrait" class="hud-portrait" width="44" height="44"></canvas>
+            </div>
+            <div class="hud-side hud-p1">
+                <div class="hud-meta">
+                    <span id="p1Name" class="fighter-name">FURIOUS KING</span>
+                    <div id="p1Rounds" class="round-pips" aria-label="Player 1 round wins">
+                        <span class="pip"></span>
+                        <span class="pip"></span>
+                    </div>
+                </div>
+                <div class="health-shell p1-shell">
+                    <div id="p1HealthTrail" class="health-trail p1-bar"></div>
+                    <div id="p1Health" class="health-fill p1-bar"></div>
+                </div>
+                <div class="sub-bars">
+                    <div class="meter-shell">
+                        <div id="p1Meter" class="meter-fill"></div>
+                        <span id="p1MeterReady" class="meter-ready">SPECIAL READY!</span>
+                    </div>
+                    <div class="guard-shell" title="Guard">
+                        <div id="p1Guard" class="guard-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hud-center">
+                <div id="roundLabel" class="round-label">R1</div>
+                <div id="timer" class="timer-box">60</div>
+            </div>
+
+            <div class="hud-side hud-p2">
+                <div class="hud-meta hud-meta-right">
+                    <div id="p2Rounds" class="round-pips" aria-label="Player 2 round wins">
+                        <span class="pip"></span>
+                        <span class="pip"></span>
+                    </div>
+                    <span id="p2Name" class="fighter-name">KENJI</span>
+                </div>
+                <div class="health-shell p2-shell">
+                    <div id="p2HealthTrail" class="health-trail p2-bar"></div>
+                    <div id="p2Health" class="health-fill p2-bar"></div>
+                </div>
+                <div class="sub-bars sub-bars-right">
+                    <div class="guard-shell" title="Guard">
+                        <div id="p2Guard" class="guard-fill"></div>
+                    </div>
+                    <div class="meter-shell">
+                        <div id="p2Meter" class="meter-fill meter-fill-right"></div>
+                        <span id="p2MeterReady" class="meter-ready">SPECIAL READY!</span>
+                    </div>
+                </div>
+            </div>
+            <div class="hud-portrait-wrap p2-portrait-wrap">
+                <canvas id="p2HudPortrait" class="hud-portrait" width="44" height="44"></canvas>
+            </div>
+        </header>
+
+        <!-- TOP-RIGHT UTILITY BAR -->
+        <div class="util-bar">
+            <button id="muteBtn" class="util-btn" type="button">SFX:ON</button>
+            <button id="crtBtn" class="util-btn" type="button">CRT:ON</button>
+            <button id="fullBtn" class="util-btn" type="button">FULL</button>
+            <button id="pauseBtn" class="util-btn" type="button">PAUSE</button>
         </div>
-        <!-- Timer-->
-        <div id="timer" class="timer">
-            10
+
+        <!-- ROUND / KO BANNER -->
+        <div id="bannerOverlay" class="banner-overlay hidden" aria-live="polite">
+            <div id="bannerMain" class="banner-main">ROUND 1</div>
+            <div id="bannerSub" class="banner-sub">GET READY</div>
         </div>
-        <!-- Enemy health-->
-        <div class="enemy-health-container">
-            <div id="enemyHealth" class="enemy-health"></div>
-        </div>
+
+        <!-- MAIN RETRO MENU -->
+        <section id="menuOverlay" class="modal-overlay">
+            <div class="retro-card menu-card">
+                <div class="arcade-badge">INSERT COIN · BEST OF 3</div>
+                <h1 class="game-title">BLADE ARENA</h1>
+
+                <div class="menu-row">
+                    <span class="menu-label">MODE</span>
+                    <div class="btn-group">
+                        <button type="button" class="retro-chip active" data-mode="1p">1P VS CPU</button>
+                        <button type="button" class="retro-chip" data-mode="2p">2P LOCAL</button>
+                    </div>
+                </div>
+
+                <div id="difficultyGroup" class="menu-row">
+                    <span class="menu-label">CPU LEVEL</span>
+                    <div class="btn-group">
+                        <button type="button" class="retro-chip" data-diff="easy">EASY</button>
+                        <button type="button" class="retro-chip active" data-diff="normal">NORMAL</button>
+                        <button type="button" class="retro-chip" data-diff="hard">HARD</button>
+                    </div>
+                </div>
+
+                <div class="vs-preview">
+                    <div class="vs-fighter">
+                        <canvas id="p1PreviewCanvas" class="vs-portrait" width="68" height="68"></canvas>
+                        <div class="vs-info">
+                            <span id="p1PreviewName" class="vs-name">FURIOUS KING</span>
+                            <span id="p1PreviewTitle" class="vs-title">ROYAL BRUISER</span>
+                        </div>
+                    </div>
+                    <span class="vs-badge">VS</span>
+                    <div class="vs-fighter vs-fighter-right">
+                        <div class="vs-info vs-info-right">
+                            <span id="p2PreviewName" class="vs-name">KENJI</span>
+                            <span id="p2PreviewTitle" class="vs-title">SHADOW BLADE</span>
+                        </div>
+                        <canvas id="p2PreviewCanvas" class="vs-portrait" width="68" height="68"></canvas>
+                    </div>
+                </div>
+
+                <div class="roster-grid">
+                    <div class="roster-col">
+                        <span class="menu-label">PLAYER 1</span>
+                        <div id="p1RosterBtns" class="roster-list"></div>
+                    </div>
+                    <div class="roster-col">
+                        <span class="menu-label">PLAYER 2 / CPU</span>
+                        <div id="p2RosterBtns" class="roster-list"></div>
+                    </div>
+                </div>
+
+                <button id="startBtn" type="button" class="retro-primary">START FIGHT [ENTER]</button>
+
+                <div class="menu-controls">
+                    <div><strong>P1:</strong> A/D Move · W Jump · S Block/Parry · F/Space Attack · G Special · E/Shift Dash</div>
+                    <div><strong>P2:</strong> ←/→ Move · ↑ Jump · ↓ Block/Parry · K/Num1 Attack · L/Num2 Special · O/RShift Dash</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAUSE MODAL -->
+        <section id="pauseOverlay" class="modal-overlay hidden">
+            <div class="retro-card compact-card">
+                <h2 class="modal-title">PAUSED</h2>
+                <div class="modal-actions">
+                    <button id="resumeBtn" type="button" class="retro-primary">RESUME [P]</button>
+                    <button id="pauseRematchBtn" type="button" class="retro-secondary">REMATCH [R]</button>
+                    <button id="pauseMenuBtn" type="button" class="retro-secondary">MAIN MENU</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- MATCH END MODAL -->
+        <section id="matchEndOverlay" class="modal-overlay hidden">
+            <div class="retro-card compact-card">
+                <div class="arcade-badge">MATCH COMPLETE</div>
+                <h2 id="winnerTitle" class="modal-title">FURIOUS KING WINS!</h2>
+                <p id="winnerScore" class="winner-score">ROUNDS 2 - 0</p>
+                <div class="modal-actions">
+                    <button id="rematchBtn" type="button" class="retro-primary">REMATCH [R / ENTER]</button>
+                    <button id="endMenuBtn" type="button" class="retro-secondary">MAIN MENU [ESC]</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- BOTTOM CONTROLS STRIP -->
+        <footer id="controlsHint" class="controls-hint">
+            P1: A/D MOVE · W JUMP · S BLOCK/PARRY · F/SPACE ATK · G SPECIAL · E/SHIFT DASH · P PAUSE · M MUTE
+        </footer>
     </div>
-    <!-- Info text-->
-    <div id="displayText" class="display-text">
-        Tie
-    </div>
-    <canvas></canvas>
-</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js" integrity="sha512-6+YN/9o9BWrk6wSfGxQGpt3EUK6XeHi6yeHV+TYD2GR0Sj/cggRpXr1BrAQf0as6XslxomMUxXp2vIl+fv0QRA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.10.3/gsap.min.js" integrity="sha512-6zTDRWNxo8vI6JZYDCwhrJpg5icK3P4HNnW3czsO5Scb3lAoPDam+/wF3eog4hxcl0h44d0XlIcFkuoSaWHQ2g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="js/classes.js"></script>
-<script src="js/utils.js"></script>
-<script src="js/sounds.js"></script>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/fighter.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
 <script src="index.js"></script>
 </body>
+</html>
